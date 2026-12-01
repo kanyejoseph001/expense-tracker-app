@@ -1,31 +1,40 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:hive_flutter/hive_flutter.dart';
 import '../models/budget.dart';
-import '../services/hive_service.dart';
+import '../services/budget_service.dart';
+
+final budgetRepositoryProvider = Provider<BudgetRepository>(
+  (ref) => HiveBudgetRepository(),
+);
 
 final budgetProvider =
-    StateNotifierProvider<BudgetNotifier, List<Budget>>(
-        (ref) => BudgetNotifier());
+    StateNotifierProvider<BudgetNotifier, List<Budget>>((ref) {
+  final repository = ref.watch(budgetRepositoryProvider);
+  return BudgetNotifier(repository);
+});
 
 class BudgetNotifier extends StateNotifier<List<Budget>> {
-  BudgetNotifier() : super([]) {
-    _load();
+  final BudgetRepository _repository;
+
+  BudgetNotifier(this._repository) : super([]) {
+    reload();
   }
 
-  void _load() {
-    final box = Hive.box<Budget>(HiveService.budgetsBox);
-    state = box.values.toList();
+  void reload() {
+    state = _repository.getAll();
   }
 
   Future<void> add(Budget budget) async {
-    final box = Hive.box<Budget>(HiveService.budgetsBox);
-    await box.put(budget.id, budget);
-    _load();
+    await _repository.save(budget);
+    reload();
+  }
+
+  Future<void> update(Budget budget) async {
+    await _repository.save(budget);
+    reload();
   }
 
   Future<void> delete(String id) async {
-    final box = Hive.box<Budget>(HiveService.budgetsBox);
-    await box.delete(id);
-    _load();
+    await _repository.delete(id);
+    reload();
   }
 }

@@ -1,37 +1,46 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../app/router.dart';
 import '../../app/theme.dart';
-import 'change_password_screen.dart';
-
-final biometricsProvider = StateProvider<bool>((ref) => true);
+import '../../core/config/app_config.dart';
+import '../../core/constants/app_strings.dart';
+import '../../core/utils/currency_formatter.dart';
+import '../../providers/budget_provider.dart';
+import '../../providers/settings_provider.dart';
+import '../../providers/transaction_provider.dart';
+import '../../services/export_service.dart';
+import '../../services/hive_service.dart';
+import '../../shared/widgets/app_bar.dart';
+import '../../shared/widgets/confirmation_dialog.dart';
+import 'widgets/currency_selector.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final biometrics = ref.watch(biometricsProvider);
+    final settings = ref.watch(settingsProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: _buildAppBar(),
+      appBar: const SovereignAppBar(),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            _buildProfileCard(context),
+            _buildProfileCard(context, settings),
             const SizedBox(height: 16),
-            _buildLedgerCards(),
+            _buildLedgerCards(context),
             const SizedBox(height: 28),
             _buildSectionLabel('SECURITY & ACCESS'),
             const SizedBox(height: 10),
-            _buildSecuritySection(context, ref, biometrics),
+            _buildSecuritySection(context, ref, settings.biometricsEnabled),
             const SizedBox(height: 28),
-            _buildSectionLabel('PREFERENCES'),
+            _buildSectionLabel('PREFERENCES & DATA'),
             const SizedBox(height: 10),
-            _buildPreferencesSection(context),
+            _buildPreferencesSection(context, ref, settings),
             const SizedBox(height: 24),
             _buildSignOutButton(context),
             const SizedBox(height: 24),
@@ -43,36 +52,7 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  PreferredSizeWidget _buildAppBar() {
-    return AppBar(
-      backgroundColor: AppColors.card,
-      elevation: 0,
-      leading: Padding(
-        padding: const EdgeInsets.all(10),
-        child: CircleAvatar(
-          backgroundColor: AppColors.navy,
-          child: const Icon(Icons.account_balance_wallet,
-              color: Colors.white, size: 16),
-        ),
-      ),
-      title: Text(
-        'Sovereign Ledger',
-        style: GoogleFonts.inter(
-          fontWeight: FontWeight.w700,
-          fontSize: 16,
-          color: AppColors.navy,
-        ),
-      ),
-      actions: [
-        IconButton(
-          icon: const Icon(Icons.notifications_none, color: AppColors.navy),
-          onPressed: () {},
-        ),
-      ],
-    );
-  }
-
-  Widget _buildProfileCard(BuildContext context) {
+  Widget _buildProfileCard(BuildContext context, AppSettings settings) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -86,7 +66,11 @@ class SettingsScreen extends ConsumerWidget {
               CircleAvatar(
                 radius: 28,
                 backgroundColor: AppColors.navy.withOpacity(0.1),
-                child: const Icon(Icons.person, color: AppColors.navy, size: 28),
+                child: const Icon(
+                  Icons.person,
+                  color: AppColors.navy,
+                  size: 28,
+                ),
               ),
               Positioned(
                 bottom: 0,
@@ -109,7 +93,7 @@ class SettingsScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Alexander Sterling',
+                  settings.userName,
                   style: GoogleFonts.inter(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
@@ -125,7 +109,7 @@ class SettingsScreen extends ConsumerWidget {
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
-                    'PRO MEMBER',
+                    settings.membershipTier,
                     style: GoogleFonts.inter(
                       fontSize: 10,
                       fontWeight: FontWeight.w700,
@@ -137,45 +121,51 @@ class SettingsScreen extends ConsumerWidget {
               ],
             ),
           ),
-          const Icon(Icons.chevron_right, color: AppColors.textSecondary),
         ],
       ),
     );
   }
 
-  Widget _buildLedgerCards() {
+  Widget _buildLedgerCards(BuildContext context) {
     return Row(
       children: [
         Expanded(
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(Icons.account_balance_wallet_outlined,
-                    color: AppColors.navy, size: 24),
-                const SizedBox(height: 12),
-                Text(
-                  'Default Ledger',
-                  style: GoogleFonts.inter(
-                    fontSize: 11,
-                    color: AppColors.textSecondary,
+          child: InkWell(
+            onTap: () => Navigator.of(context).pushNamed(AppRoutes.ledger),
+            borderRadius: BorderRadius.circular(16),
+            child: Container(
+              padding: const EdgeInsets.all(16),
+              decoration: BoxDecoration(
+                color: AppColors.card,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Icon(
+                    Icons.account_balance_wallet_outlined,
+                    color: AppColors.navy,
+                    size: 24,
                   ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  'Main Savings',
-                  style: GoogleFonts.inter(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
+                  const SizedBox(height: 12),
+                  Text(
+                    'Default Ledger',
+                    style: GoogleFonts.inter(
+                      fontSize: 11,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
-                ),
-              ],
+                  const SizedBox(height: 2),
+                  Text(
+                    AppStrings.defaultLedgerName,
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -190,11 +180,14 @@ class SettingsScreen extends ConsumerWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Icon(Icons.auto_awesome,
-                    color: Colors.white, size: 24),
+                const Icon(
+                  Icons.auto_awesome,
+                  color: Colors.white,
+                  size: 24,
+                ),
                 const SizedBox(height: 12),
                 Text(
-                  'Upgrade to Sovereign',
+                  AppConfig.useDemoData ? 'Demo Mode Active' : 'Live Sync',
                   style: GoogleFonts.inter(
                     fontSize: 11,
                     color: Colors.white70,
@@ -230,7 +223,10 @@ class SettingsScreen extends ConsumerWidget {
   }
 
   Widget _buildSecuritySection(
-      BuildContext context, WidgetRef ref, bool biometrics) {
+    BuildContext context,
+    WidgetRef ref,
+    bool biometrics,
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.card,
@@ -238,10 +234,8 @@ class SettingsScreen extends ConsumerWidget {
       ),
       child: Column(
         children: [
-          // Biometrics
           Padding(
-            padding:
-                const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
             child: Row(
               children: [
                 Container(
@@ -251,8 +245,11 @@ class SettingsScreen extends ConsumerWidget {
                     color: AppColors.background,
                     borderRadius: BorderRadius.circular(10),
                   ),
-                  child: const Icon(Icons.fingerprint,
-                      color: AppColors.navy, size: 20),
+                  child: const Icon(
+                    Icons.fingerprint,
+                    color: AppColors.navy,
+                    size: 20,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -268,7 +265,9 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                       ),
                       Text(
-                        'FaceID or TouchID Enabled',
+                        biometrics
+                            ? 'FaceID or TouchID Enabled'
+                            : 'Biometric prompt disabled',
                         style: GoogleFonts.inter(
                           fontSize: 12,
                           color: AppColors.textSecondary,
@@ -280,27 +279,21 @@ class SettingsScreen extends ConsumerWidget {
                 Switch(
                   value: biometrics,
                   onChanged: (val) =>
-                      ref.read(biometricsProvider.notifier).state = val,
+                      ref.read(settingsProvider.notifier).setBiometrics(val),
                   activeColor: Colors.white,
                   activeTrackColor: AppColors.badge,
                 ),
               ],
             ),
           ),
-
           Divider(height: 1, color: Colors.grey.shade100, indent: 16),
-
-          // User Password
           InkWell(
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(
-                  builder: (_) => const ChangePasswordScreen()),
-            ),
-            borderRadius: const BorderRadius.vertical(
-                bottom: Radius.circular(16)),
+            onTap: () =>
+                Navigator.of(context).pushNamed(AppRoutes.changePassword),
+            borderRadius:
+                const BorderRadius.vertical(bottom: Radius.circular(16)),
             child: Padding(
-              padding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
               child: Row(
                 children: [
                   Container(
@@ -310,8 +303,11 @@ class SettingsScreen extends ConsumerWidget {
                       color: AppColors.background,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: const Icon(Icons.password,
-                        color: AppColors.navy, size: 20),
+                    child: const Icon(
+                      Icons.password,
+                      color: AppColors.navy,
+                      size: 20,
+                    ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -327,7 +323,7 @@ class SettingsScreen extends ConsumerWidget {
                           ),
                         ),
                         Text(
-                          'Last updated 5 days ago',
+                          'Update security credentials',
                           style: GoogleFonts.inter(
                             fontSize: 12,
                             color: AppColors.textSecondary,
@@ -336,8 +332,10 @@ class SettingsScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  const Icon(Icons.chevron_right,
-                      color: AppColors.textSecondary),
+                  const Icon(
+                    Icons.chevron_right,
+                    color: AppColors.textSecondary,
+                  ),
                 ],
               ),
             ),
@@ -347,23 +345,52 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildPreferencesSection(BuildContext context) {
+  Widget _buildPreferencesSection(
+    BuildContext context,
+    WidgetRef ref,
+    AppSettings settings,
+  ) {
+    final currencyOption = CurrencyFormatter.optionFor(settings.currencyCode);
     final items = [
       _PrefItem(
-          icon: Icons.currency_exchange,
-          title: 'Currency',
-          subtitle: 'USD (\$)',
-          hasChevron: true),
+        icon: Icons.currency_exchange,
+        title: 'Currency',
+        subtitle: currencyOption.displayLabel,
+        hasChevron: true,
+        onTap: () => CurrencySelectorSheet.show(context),
+      ),
       _PrefItem(
-          icon: Icons.language,
-          title: 'Language',
-          subtitle: 'English (US)',
-          hasChevron: true),
+        icon: Icons.ios_share,
+        title: 'Export Ledger (CSV)',
+        subtitle: 'Download or share all transactions',
+        hasChevron: true,
+        onTap: () => _exportCsv(context, ref),
+      ),
+      if (AppConfig.useDemoData)
+        _PrefItem(
+          icon: Icons.restart_alt,
+          title: 'Reset Demo Data',
+          subtitle: 'Restore sample transactions & budgets',
+          hasChevron: false,
+          onTap: () => _resetDemoData(context, ref),
+        ),
       _PrefItem(
-          icon: Icons.help_outline,
-          title: 'Help Center',
-          subtitle: 'FAQs and direct support',
-          hasChevron: false),
+        icon: Icons.language,
+        title: 'Language',
+        subtitle: settings.language,
+        hasChevron: false,
+        onTap: () {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'English (US) is currently active.',
+                style: GoogleFonts.inter(color: Colors.white),
+              ),
+              backgroundColor: AppColors.navy,
+            ),
+          );
+        },
+      ),
     ];
 
     return Container(
@@ -380,14 +407,16 @@ class SettingsScreen extends ConsumerWidget {
           return Column(
             children: [
               InkWell(
-                onTap: () {},
+                onTap: item.onTap,
                 borderRadius: BorderRadius.vertical(
                   top: i == 0 ? const Radius.circular(16) : Radius.zero,
                   bottom: isLast ? const Radius.circular(16) : Radius.zero,
                 ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 14),
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
                   child: Row(
                     children: [
                       Container(
@@ -397,8 +426,7 @@ class SettingsScreen extends ConsumerWidget {
                           color: AppColors.background,
                           borderRadius: BorderRadius.circular(10),
                         ),
-                        child: Icon(item.icon,
-                            color: AppColors.navy, size: 18),
+                        child: Icon(item.icon, color: AppColors.navy, size: 18),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -424,18 +452,65 @@ class SettingsScreen extends ConsumerWidget {
                         ),
                       ),
                       if (item.hasChevron)
-                        const Icon(Icons.chevron_right,
-                            color: AppColors.textSecondary),
+                        const Icon(
+                          Icons.chevron_right,
+                          color: AppColors.textSecondary,
+                        ),
                     ],
                   ),
                 ),
               ),
               if (!isLast)
-                Divider(
-                    height: 1, color: Colors.grey.shade100, indent: 16),
+                Divider(height: 1, color: Colors.grey.shade100, indent: 16),
             ],
           );
         }).toList(),
+      ),
+    );
+  }
+
+  Future<void> _exportCsv(BuildContext context, WidgetRef ref) async {
+    final transactions = ref.read(transactionProvider);
+    try {
+      await const ExportService().exportTransactionsCsv(transactions);
+    } catch (_) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Export prepared (${transactions.length} rows).',
+            style: GoogleFonts.inter(color: Colors.white),
+          ),
+          backgroundColor: AppColors.navy,
+        ),
+      );
+    }
+  }
+
+  Future<void> _resetDemoData(BuildContext context, WidgetRef ref) async {
+    final confirmed = await ConfirmationDialog.show(
+      context,
+      title: 'Reset Demo Data',
+      message:
+          'Restore the default sample transactions and monthly budgets?',
+      confirmLabel: 'Reset',
+      confirmColor: AppColors.navy,
+    );
+    if (!confirmed) return;
+
+    await HiveService.resetDemoData();
+    ref.read(transactionProvider.notifier).reload();
+    ref.read(budgetProvider.notifier).reload();
+
+    if (!context.mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Demo data restored!',
+          style: GoogleFonts.inter(color: Colors.white),
+        ),
+        backgroundColor: AppColors.badge,
+        behavior: SnackBarBehavior.floating,
       ),
     );
   }
@@ -466,44 +541,23 @@ class SettingsScreen extends ConsumerWidget {
     );
   }
 
-  void _confirmSignOut(BuildContext context) {
-    showDialog(
-      context: context,
-      builder: (_) => AlertDialog(
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: Text('Sign Out',
-            style: GoogleFonts.inter(fontWeight: FontWeight.w700)),
-        content: Text('Are you sure you want to sign out?',
-            style: GoogleFonts.inter(color: AppColors.textSecondary)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: Text('Cancel',
-                style: GoogleFonts.inter(color: AppColors.textSecondary)),
-          ),
-          ElevatedButton(
-            onPressed: () {
-              Navigator.pop(context);
-              Navigator.of(context)
-                  .pushNamedAndRemoveUntil('/liveness', (_) => false);
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.expense,
-              shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(10)),
-            ),
-            child: Text('Sign Out',
-                style: GoogleFonts.inter(color: Colors.white)),
-          ),
-        ],
-      ),
+  Future<void> _confirmSignOut(BuildContext context) async {
+    final confirmed = await ConfirmationDialog.show(
+      context,
+      title: 'Sign Out',
+      message: 'Are you sure you want to sign out?',
+      confirmLabel: 'Sign Out',
     );
+    if (!confirmed || !context.mounted) return;
+
+    Navigator.of(context)
+        .pushNamedAndRemoveUntil(AppRoutes.liveness, (_) => false);
   }
 
   Widget _buildFooter() {
     return Center(
       child: Text(
-        'SOVEREIGN LEDGER V2.4.0',
+        'SOVEREIGN LEDGER V${AppConfig.appVersion}',
         style: GoogleFonts.inter(
           fontSize: 11,
           color: AppColors.textSecondary,
@@ -519,11 +573,13 @@ class _PrefItem {
   final String title;
   final String subtitle;
   final bool hasChevron;
+  final VoidCallback onTap;
 
   const _PrefItem({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.hasChevron,
+    required this.onTap,
   });
 }

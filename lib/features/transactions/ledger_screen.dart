@@ -1,20 +1,65 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
+import '../../app/router.dart';
 import '../../app/theme.dart';
-import '../../models/transaction.dart';
 import '../../models/category.dart';
+import '../../models/transaction.dart';
+import '../../providers/settings_provider.dart';
 import '../../providers/transaction_provider.dart';
-import 'add_transaction_screen.dart';
+import '../../services/export_service.dart';
+import '../../shared/widgets/empty_state.dart';
+import 'widgets/transaction_filter.dart';
+import 'widgets/transaction_tile.dart';
 
-class LedgerScreen extends ConsumerWidget {
+class LedgerScreen extends ConsumerStatefulWidget {
   const LedgerScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final transactions = ref.watch(transactionProvider);
-    final formatter = NumberFormat.currency(symbol: '\$', decimalDigits: 2);
+  ConsumerState<LedgerScreen> createState() => _LedgerScreenState();
+}
+
+class _LedgerScreenState extends ConsumerState<LedgerScreen> {
+  final _searchCtrl = TextEditingController();
+  TransactionType? _selectedType;
+  String _query = '';
+
+  @override
+  void dispose() {
+    _searchCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _exportCsv(List<Transaction> transactions) async {
+    try {
+      await const ExportService().exportTransactionsCsv(transactions);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Unable to open share sheet on this platform.',
+            style: GoogleFonts.inter(color: Colors.white),
+          ),
+          backgroundColor: AppColors.navy,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final allTransactions = ref.watch(transactionProvider);
+    final currencyCode = ref.watch(currencyCodeProvider);
+
+    final filtered = allTransactions.where((t) {
+      if (_selectedType != null && t.type != _selectedType) return false;
+      if (_query.isEmpty) return true;
+      final q = _query.toLowerCase();
+      return t.title.toLowerCase().contains(q) ||
+          t.category.label.toLowerCase().contains(q) ||
+          t.note.toLowerCase().contains(q);
+    }).toList();
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -25,45 +70,75 @@ class LedgerScreen extends ConsumerWidget {
           icon: const Icon(Icons.arrow_back, color: AppColors.navy),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text('Recent Ledgers',
-            style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.navy)),
-      ),
-      body: transactions.isEmpty
-          ? _buildEmptyState()
-          : ListView.builder(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-              itemCount: transactions.length + 1,
-              itemBuilder: (context, index) {
-                if (index == transactions.length) return _buildNewEntryCard(context);
-                return _TransactionRow(
-                  transaction: transactions[index],
-                  formatter: formatter,
-                  onDelete: () => ref.read(transactionProvider.notifier).delete(transactions[index].id),
-                );
-              },
-            ),
-    );
-  }
-
-  Widget _buildEmptyState() {
-    return Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Container(
-            width: 72, height: 72,
-            decoration: BoxDecoration(color: AppColors.lightBlue, borderRadius: BorderRadius.circular(18)),
-            child: const Icon(Icons.receipt_long, color: AppColors.navy, size: 34),
+        title: Text(
+          'Recent Ledgers',
+          style: GoogleFonts.inter(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: AppColors.navy,
           ),
-          const SizedBox(height: 16),
-          Text('No transactions yet',
-              style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-          const SizedBox(height: 8),
-          Text('Start tracking by adding your first transaction',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.inter(fontSize: 13, color: AppColors.textSecondary)),
+        ),
+        actions: [
+          if (allTransactions.isNotEmpty)
+            IconButton(
+              icon: const Icon(Icons.ios_share, color: AppColors.navy),
+              tooltip: 'Export CSV',
+              onPressed: () => _exportCsv(filtered),
+            ),
         ],
       ),
+      body: allTransactions.isEmpty
+          ? EmptyStateWidget(
+              icon: Icons.receipt_long,
+              title: 'No transactions yet',
+              subtitle: 'Start tracking by adding your first transaction',
+              actionLabel: 'Add Transaction',
+              onAction: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.addTransaction),
+            )
+          : Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+                  child: TransactionFilterBar(
+                    selectedType: _selectedType,
+                    onTypeChanged: (type) =>
+                        setState(() => _selectedType = type),
+                    searchController: _searchCtrl,
+                    onSearchChanged: (value) =>
+                        setState(() => _query = value.trim()),
+                  ),
+                ),
+                Expanded(
+                  child: filtered.isEmpty
+                      ? const EmptyStateWidget(
+                          icon: Icons.search_off,
+                          title: 'No matching entries',
+                          subtitle: 'Try clearing your search or filter.',
+                        )
+                      : ListView.builder(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 20,
+                            vertical: 4,
+                          ),
+                          itemCount: filtered.length + 1,
+                          itemBuilder: (context, index) {
+                            if (index == filtered.length) {
+                              return _buildNewEntryCard(context);
+                            }
+                            final tx = filtered[index];
+                            return TransactionTile(
+                              transaction: tx,
+                              currencyCode: currencyCode,
+                              onDelete: () => ref
+                                  .read(transactionProvider.notifier)
+                                  .delete(tx.id),
+                            );
+                          },
+                        ),
+                ),
+              ],
+            ),
     );
   }
 
@@ -76,108 +151,65 @@ class LedgerScreen extends ConsumerWidget {
         decoration: BoxDecoration(
           color: AppColors.card,
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.primary.withOpacity(0.25), width: 1.5),
+          border: Border.all(
+            color: AppColors.primary.withOpacity(0.25),
+            width: 1.5,
+          ),
         ),
         child: Column(
           children: [
             Container(
-              width: 56, height: 56,
-              decoration: BoxDecoration(color: AppColors.lightBlue, borderRadius: BorderRadius.circular(14)),
-              child: const Icon(Icons.credit_card, color: AppColors.navy, size: 26),
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: AppColors.lightBlue,
+                borderRadius: BorderRadius.circular(14),
+              ),
+              child: const Icon(
+                Icons.credit_card,
+                color: AppColors.navy,
+                size: 26,
+              ),
             ),
             const SizedBox(height: 14),
-            Text('New Entry',
-                style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+            Text(
+              'New Entry',
+              style: GoogleFonts.inter(
+                fontSize: 15,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
             const SizedBox(height: 4),
-            Text('Record a new Allocation',
-                style: GoogleFonts.inter(fontSize: 12, color: AppColors.textSecondary)),
+            Text(
+              'Record a new Allocation',
+              style: GoogleFonts.inter(
+                fontSize: 12,
+                color: AppColors.textSecondary,
+              ),
+            ),
             const SizedBox(height: 20),
             SizedBox(
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const AddTransactionScreen())),
+                onPressed: () =>
+                    Navigator.of(context).pushNamed(AppRoutes.addTransaction),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.navy,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
                 ),
-                child: Text('Quick Add',
-                    style: GoogleFonts.inter(fontSize: 15, fontWeight: FontWeight.w700, color: Colors.white)),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ── Transaction Row ───────────────────────────────────────────
-class _TransactionRow extends StatelessWidget {
-  final Transaction transaction;
-  final NumberFormat formatter;
-  final VoidCallback onDelete;
-
-  const _TransactionRow({required this.transaction, required this.formatter, required this.onDelete});
-
-  @override
-  Widget build(BuildContext context) {
-    final timeFormat = DateFormat('h:mm a');
-    final dateFormat = DateFormat('MMM d');
-
-    return Dismissible(
-      key: Key(transaction.id),
-      direction: DismissDirection.endToStart,
-      background: Container(
-        alignment: Alignment.centerRight,
-        padding: const EdgeInsets.only(right: 20),
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        decoration: BoxDecoration(color: AppColors.expense, borderRadius: BorderRadius.circular(14)),
-        child: const Icon(Icons.delete_outline, color: Colors.white, size: 22),
-      ),
-      onDismissed: (_) => onDelete(),
-      child: Container(
-        margin: const EdgeInsets.symmetric(vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(14)),
-        child: Row(
-          children: [
-            Container(
-              width: 42, height: 42,
-              decoration: BoxDecoration(
-                color: transaction.category.color.withOpacity(0.12),
-                borderRadius: BorderRadius.circular(11),
-              ),
-              child: Icon(transaction.category.icon, color: transaction.category.color, size: 20),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(transaction.title,
-                      style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
-                  const SizedBox(height: 3),
-                  Text('${transaction.category.label.toUpperCase()} • ${timeFormat.format(transaction.date)}',
-                      style: GoogleFonts.inter(fontSize: 11, color: AppColors.textSecondary, letterSpacing: 0.2)),
-                ],
-              ),
-            ),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Text(
-                  '${transaction.isExpense ? '-' : '+'}${formatter.format(transaction.amount)}',
+                child: Text(
+                  'Quick Add',
                   style: GoogleFonts.inter(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w700,
-                      color: transaction.isExpense ? AppColors.expense : AppColors.income),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
                 ),
-                const SizedBox(height: 3),
-                Text(dateFormat.format(transaction.date).toUpperCase(),
-                    style: GoogleFonts.inter(fontSize: 11, color: AppColors.textSecondary)),
-              ],
+              ),
             ),
           ],
         ),

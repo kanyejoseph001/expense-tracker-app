@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../app/router.dart';
 import '../../app/theme.dart';
 
 class VerificationSuccessScreen extends StatefulWidget {
@@ -133,7 +134,7 @@ class _VerificationSuccessScreenState
                         height: 52,
                         child: ElevatedButton(
                           onPressed: () => Navigator.of(context)
-                              .pushReplacementNamed('/dashboard'),
+                              .pushReplacementNamed(AppRoutes.dashboard),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: AppColors.primary,
                             shape: RoundedRectangleBorder(

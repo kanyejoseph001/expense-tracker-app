@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import '../../../app/router.dart';
 import '../../../app/theme.dart';
 
 class QuickActionFab extends StatefulWidget {
@@ -52,8 +52,7 @@ class _QuickActionFabState extends State<QuickActionFab>
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.end,
       children: [
-        // Quick actions popup
-        if (_isOpen)
+        if (_isOpen) ...[
           FadeTransition(
             opacity: _fadeAnim,
             child: ScaleTransition(
@@ -62,14 +61,14 @@ class _QuickActionFabState extends State<QuickActionFab>
               child: _buildActionsPopup(context),
             ),
           ),
-        if (_isOpen) const SizedBox(height: 12),
-
-        // FAB button
+          const SizedBox(height: 12),
+        ],
         FloatingActionButton(
           onPressed: _toggle,
           backgroundColor: AppColors.navy,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: AnimatedRotation(
             turns: _isOpen ? 0.125 : 0,
             duration: const Duration(milliseconds: 250),
@@ -102,32 +101,43 @@ class _QuickActionFabState extends State<QuickActionFab>
         children: [
           _actionBtn(
             icon: Icons.edit_outlined,
+            tooltip: 'Manual entry',
             onTap: () {
               _toggle();
-              Navigator.of(context).pushNamed('/add-transaction');
+              Navigator.of(context).pushNamed(
+                AppRoutes.addTransaction,
+                arguments: const AddTransactionArgs(initialTabIndex: 0),
+              );
             },
           ),
           const SizedBox(width: 8),
           _actionBtn(
             icon: Icons.qr_code_scanner,
+            tooltip: 'Scan receipt',
             onTap: () {
               _toggle();
-              Navigator.of(context)
-                  .pushNamed('/add-transaction', arguments: 1);
+              Navigator.of(context).pushNamed(
+                AppRoutes.addTransaction,
+                arguments: const AddTransactionArgs(initialTabIndex: 1),
+              );
             },
           ),
           const SizedBox(width: 8),
           _actionBtn(
             icon: Icons.upload_file_outlined,
+            tooltip: 'Upload batch',
             onTap: () {
               _toggle();
-              Navigator.of(context)
-                  .pushNamed('/add-transaction', arguments: 2);
+              Navigator.of(context).pushNamed(
+                AppRoutes.addTransaction,
+                arguments: const AddTransactionArgs(initialTabIndex: 2),
+              );
             },
           ),
           const SizedBox(width: 8),
           _actionBtn(
             icon: Icons.close,
+            tooltip: 'Close',
             onTap: _toggle,
             isActive: true,
           ),
@@ -138,22 +148,26 @@ class _QuickActionFabState extends State<QuickActionFab>
 
   Widget _actionBtn({
     required IconData icon,
+    required String tooltip,
     required VoidCallback onTap,
     bool isActive = false,
   }) {
-    return GestureDetector(
-      onTap: onTap,
-      child: Container(
-        width: 44,
-        height: 44,
-        decoration: BoxDecoration(
-          color: isActive ? AppColors.navy : Colors.white,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Icon(
-          icon,
-          color: isActive ? Colors.white : AppColors.navy,
-          size: 20,
+    return Tooltip(
+      message: tooltip,
+      child: GestureDetector(
+        onTap: onTap,
+        child: Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: isActive ? AppColors.navy : Colors.white,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            icon,
+            color: isActive ? Colors.white : AppColors.navy,
+            size: 20,
+          ),
         ),
       ),
     );

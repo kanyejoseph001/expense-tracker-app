@@ -1,23 +1,30 @@
-// ═══════════════════════════════════════════════════════════════
-// FILE: lib/features/transactions/add_transaction_screen.dart
-// ═══════════════════════════════════════════════════════════════
-// PASTE THIS ENTIRE CONTENT INTO add_transaction_screen.dart
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:intl/intl.dart';
 import 'package:uuid/uuid.dart';
+import '../../app/router.dart';
 import '../../app/theme.dart';
-import '../../models/transaction.dart';
+import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/date_formatter.dart';
 import '../../models/category.dart';
+import '../../models/recurring_transaction.dart';
+import '../../models/transaction.dart';
+import '../../providers/settings_provider.dart';
 import '../../providers/transaction_provider.dart';
 
 class AddTransactionScreen extends ConsumerStatefulWidget {
-  const AddTransactionScreen({super.key});
+  final int initialTabIndex;
+  final TransactionType initialType;
+
+  const AddTransactionScreen({
+    super.key,
+    this.initialTabIndex = 0,
+    this.initialType = TransactionType.expense,
+  });
 
   @override
-  ConsumerState<AddTransactionScreen> createState() => _AddTransactionScreenState();
+  ConsumerState<AddTransactionScreen> createState() =>
+      _AddTransactionScreenState();
 }
 
 class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
@@ -27,7 +34,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
   @override
   void initState() {
     super.initState();
-    _tabController = TabController(length: 3, vsync: this);
+    _tabController = TabController(
+      length: 3,
+      vsync: this,
+      initialIndex: widget.initialTabIndex.clamp(0, 2),
+    );
   }
 
   @override
@@ -47,24 +58,46 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
           icon: const Icon(Icons.arrow_back, color: AppColors.navy),
           onPressed: () => Navigator.pop(context),
         ),
-        title: Text('Add Transaction',
-            style: GoogleFonts.inter(fontSize: 17, fontWeight: FontWeight.w700, color: AppColors.navy)),
+        title: Text(
+          'Add Transaction',
+          style: GoogleFonts.inter(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: AppColors.navy,
+          ),
+        ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: Container(
             margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
             padding: const EdgeInsets.all(3),
-            decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(12)),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: TabBar(
               controller: _tabController,
-              indicator: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(10)),
+              indicator: BoxDecoration(
+                color: AppColors.navy,
+                borderRadius: BorderRadius.circular(10),
+              ),
               indicatorSize: TabBarIndicatorSize.tab,
               dividerColor: Colors.transparent,
-              labelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w600),
-              unselectedLabelStyle: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500),
+              labelStyle: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+              unselectedLabelStyle: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+              ),
               labelColor: Colors.white,
               unselectedLabelColor: AppColors.textSecondary,
-              tabs: const [Tab(text: 'Manual'), Tab(text: 'Capture'), Tab(text: 'Upload Data')],
+              tabs: const [
+                Tab(text: 'Manual'),
+                Tab(text: 'Capture'),
+                Tab(text: 'Upload Data'),
+              ],
             ),
           ),
         ),
@@ -72,7 +105,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
       body: TabBarView(
         controller: _tabController,
         children: [
-          _ManualTab(),
+          _ManualTab(initialType: widget.initialType),
           const _CaptureTab(),
           const _UploadTab(),
         ],
@@ -81,8 +114,11 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen>
   }
 }
 
-// ── Manual Tab ────────────────────────────────────────────────
 class _ManualTab extends ConsumerStatefulWidget {
+  final TransactionType initialType;
+
+  const _ManualTab({required this.initialType});
+
   @override
   ConsumerState<_ManualTab> createState() => _ManualTabState();
 }
@@ -90,18 +126,29 @@ class _ManualTab extends ConsumerStatefulWidget {
 class _ManualTabState extends ConsumerState<_ManualTab> {
   final _titleCtrl = TextEditingController();
   final _notesCtrl = TextEditingController();
-  final _amountCtrl = TextEditingController(text: '0.00');
+  final _amountCtrl = TextEditingController();
 
   DateTime _selectedDate = DateTime.now();
-  TransactionCategory _selectedCategory = TransactionCategory.food;
-  TransactionType _type = TransactionType.expense;
+  late TransactionCategory _selectedCategory;
+  late TransactionType _type;
   bool _isRecurring = false;
-  String _recurringInterval = 'monthly';
+  RecurringInterval _recurringInterval = RecurringInterval.monthly;
 
-  double get _amount => double.tryParse(_amountCtrl.text) ?? 0.0;
+  @override
+  void initState() {
+    super.initState();
+    _type = widget.initialType;
+    _selectedCategory = _type == TransactionType.income
+        ? TransactionCategory.salary
+        : TransactionCategory.food;
+  }
+
+  double get _amount => double.tryParse(_amountCtrl.text.trim()) ?? 0.0;
 
   @override
   Widget build(BuildContext context) {
+    final currencyCode = ref.watch(currencyCodeProvider);
+
     return Column(
       children: [
         Expanded(
@@ -114,7 +161,11 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
                 const SizedBox(height: 20),
                 _buildFieldLabel('ADD TRANSACTION'),
                 const SizedBox(height: 8),
-                _buildTextField(controller: _titleCtrl, hint: 'Transaction name', icon: Icons.person_outline),
+                _buildTextField(
+                  controller: _titleCtrl,
+                  hint: 'Transaction name',
+                  icon: Icons.person_outline,
+                ),
                 const SizedBox(height: 14),
                 _buildFieldLabel('DATE'),
                 const SizedBox(height: 8),
@@ -124,7 +175,7 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
                 const SizedBox(height: 8),
                 _buildCategoryDropdown(),
                 const SizedBox(height: 20),
-                _buildAmountCard(),
+                _buildAmountCard(currencyCode),
                 const SizedBox(height: 16),
                 _buildNotesField(),
                 const SizedBox(height: 16),
@@ -141,7 +192,10 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
   Widget _buildTypeToggle() {
     return Container(
       padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Row(
         children: TransactionType.values.map((type) {
           final isSelected = _type == type;
@@ -153,15 +207,21 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
                 duration: const Duration(milliseconds: 200),
                 padding: const EdgeInsets.symmetric(vertical: 10),
                 decoration: BoxDecoration(
-                  color: isSelected ? (isExpense ? AppColors.expense : AppColors.income) : Colors.transparent,
+                  color: isSelected
+                      ? (isExpense ? AppColors.expense : AppColors.income)
+                      : Colors.transparent,
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: Center(
-                  child: Text(isExpense ? 'Expense' : 'Income',
-                      style: GoogleFonts.inter(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w600,
-                          color: isSelected ? Colors.white : AppColors.textSecondary)),
+                  child: Text(
+                    isExpense ? 'Expense' : 'Income',
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color:
+                          isSelected ? Colors.white : AppColors.textSecondary,
+                    ),
+                  ),
                 ),
               ),
             ),
@@ -172,24 +232,45 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
   }
 
   Widget _buildFieldLabel(String label) {
-    return Text(label,
-        style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textSecondary, letterSpacing: 1.2));
+    return Text(
+      label,
+      style: GoogleFonts.inter(
+        fontSize: 10,
+        fontWeight: FontWeight.w600,
+        color: AppColors.textSecondary,
+        letterSpacing: 1.2,
+      ),
+    );
   }
 
-  Widget _buildTextField({required TextEditingController controller, required String hint, required IconData icon}) {
+  Widget _buildTextField({
+    required TextEditingController controller,
+    required String hint,
+    required IconData icon,
+  }) {
     return Container(
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: TextField(
         controller: controller,
         style: GoogleFonts.inter(fontSize: 14, color: AppColors.textPrimary),
         decoration: InputDecoration(
           hintText: hint,
-          hintStyle: GoogleFonts.inter(fontSize: 14, color: AppColors.textSecondary),
+          hintStyle: GoogleFonts.inter(
+            fontSize: 14,
+            color: AppColors.textSecondary,
+          ),
           prefixIcon: Icon(icon, color: AppColors.textSecondary, size: 18),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
           fillColor: AppColors.card,
           filled: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         ),
       ),
     );
@@ -200,13 +281,25 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
       onTap: _pickDate,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(12)),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(12),
+        ),
         child: Row(
           children: [
-            const Icon(Icons.calendar_today_outlined, color: AppColors.textSecondary, size: 18),
+            const Icon(
+              Icons.calendar_today_outlined,
+              color: AppColors.textSecondary,
+              size: 18,
+            ),
             const SizedBox(width: 12),
-            Text(DateFormat('MM/dd/yyyy').format(_selectedDate),
-                style: GoogleFonts.inter(fontSize: 14, color: AppColors.textPrimary)),
+            Text(
+              DateFormatter.fullDate(_selectedDate),
+              style: GoogleFonts.inter(
+                fontSize: 14,
+                color: AppColors.textPrimary,
+              ),
+            ),
           ],
         ),
       ),
@@ -219,8 +312,12 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
       initialDate: _selectedDate,
       firstDate: DateTime(2020),
       lastDate: DateTime.now().add(const Duration(days: 365)),
-      builder: (context, child) =>
-          Theme(data: ThemeData.light().copyWith(colorScheme: const ColorScheme.light(primary: AppColors.navy)), child: child!),
+      builder: (context, child) => Theme(
+        data: ThemeData.light().copyWith(
+          colorScheme: const ColorScheme.light(primary: AppColors.navy),
+        ),
+        child: child!,
+      ),
     );
     if (picked != null) setState(() => _selectedDate = picked);
   }
@@ -228,12 +325,18 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
   Widget _buildCategoryDropdown() {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16),
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: DropdownButtonHideUnderline(
         child: DropdownButton<TransactionCategory>(
           value: _selectedCategory,
           isExpanded: true,
-          icon: const Icon(Icons.keyboard_arrow_down, color: AppColors.textSecondary),
+          icon: const Icon(
+            Icons.keyboard_arrow_down,
+            color: AppColors.textSecondary,
+          ),
           style: GoogleFonts.inter(fontSize: 14, color: AppColors.textPrimary),
           items: TransactionCategory.values.map((cat) {
             return DropdownMenuItem(
@@ -247,28 +350,53 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
               ),
             );
           }).toList(),
-          onChanged: (val) { if (val != null) setState(() => _selectedCategory = val); },
+          onChanged: (val) {
+            if (val != null) setState(() => _selectedCategory = val);
+          },
         ),
       ),
     );
   }
 
-  Widget _buildAmountCard() {
+  Widget _buildAmountCard(String currencyCode) {
+    final symbol = CurrencyFormatter.symbolFor(currencyCode);
+
     return Container(
       padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(16)),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(16),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              Text('AMOUNT',
-                  style: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textSecondary, letterSpacing: 1.2)),
+              Text(
+                'AMOUNT',
+                style: GoogleFonts.inter(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.textSecondary,
+                  letterSpacing: 1.2,
+                ),
+              ),
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(color: AppColors.navy, borderRadius: BorderRadius.circular(8)),
-                child: Text('USD', style: GoogleFonts.inter(fontSize: 11, fontWeight: FontWeight.w700, color: Colors.white)),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: AppColors.navy,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  currencyCode,
+                  style: GoogleFonts.inter(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    color: Colors.white,
+                  ),
+                ),
               ),
             ],
           ),
@@ -276,17 +404,34 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              Text('\$', style: GoogleFonts.inter(fontSize: 28, fontWeight: FontWeight.w700, color: AppColors.textSecondary)),
+              Text(
+                symbol,
+                style: GoogleFonts.inter(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textSecondary,
+                ),
+              ),
               const SizedBox(width: 4),
               Expanded(
                 child: TextField(
                   controller: _amountCtrl,
-                  keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                  style: GoogleFonts.inter(fontSize: 36, fontWeight: FontWeight.w800, color: AppColors.navy),
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  style: GoogleFonts.inter(
+                    fontSize: 36,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.navy,
+                  ),
                   decoration: InputDecoration(
                     border: InputBorder.none,
                     hintText: '0.00',
-                    hintStyle: GoogleFonts.inter(fontSize: 36, fontWeight: FontWeight.w800, color: AppColors.navy.withOpacity(0.3)),
+                    hintStyle: GoogleFonts.inter(
+                      fontSize: 36,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.navy.withOpacity(0.3),
+                    ),
                     contentPadding: EdgeInsets.zero,
                   ),
                   onChanged: (_) => setState(() {}),
@@ -301,20 +446,35 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
 
   Widget _buildNotesField() {
     return Container(
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: TextField(
         controller: _notesCtrl,
         maxLines: 3,
         style: GoogleFonts.inter(fontSize: 14, color: AppColors.textPrimary),
         decoration: InputDecoration(
           hintText: 'What was this for?',
-          hintStyle: GoogleFonts.inter(fontSize: 14, color: AppColors.textSecondary),
-          border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide.none),
+          hintStyle: GoogleFonts.inter(
+            fontSize: 14,
+            color: AppColors.textSecondary,
+          ),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
           fillColor: AppColors.card,
           filled: true,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           labelText: 'NOTES',
-          labelStyle: GoogleFonts.inter(fontSize: 10, fontWeight: FontWeight.w600, color: AppColors.textSecondary, letterSpacing: 1.2),
+          labelStyle: GoogleFonts.inter(
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+            color: AppColors.textSecondary,
+            letterSpacing: 1.2,
+          ),
           floatingLabelBehavior: FloatingLabelBehavior.always,
         ),
       ),
@@ -324,7 +484,10 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
   Widget _buildRecurringSection() {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(color: AppColors.card, borderRadius: BorderRadius.circular(12)),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(12),
+      ),
       child: Column(
         children: [
           Row(
@@ -334,8 +497,14 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
                 children: [
                   const Icon(Icons.repeat, color: AppColors.navy, size: 18),
                   const SizedBox(width: 10),
-                  Text('Recurring Transaction',
-                      style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600, color: AppColors.textPrimary)),
+                  Text(
+                    'Recurring Transaction',
+                    style: GoogleFonts.inter(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                      color: AppColors.textPrimary,
+                    ),
+                  ),
                 ],
               ),
               Switch(
@@ -349,22 +518,31 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
           if (_isRecurring) ...[
             const SizedBox(height: 12),
             Row(
-              children: ['daily', 'weekly', 'monthly'].map((interval) {
+              children: RecurringInterval.values.map((interval) {
                 final isSelected = _recurringInterval == interval;
                 return GestureDetector(
                   onTap: () => setState(() => _recurringInterval = interval),
                   child: Container(
                     margin: const EdgeInsets.only(right: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
                     decoration: BoxDecoration(
-                      color: isSelected ? AppColors.navy : AppColors.background,
+                      color:
+                          isSelected ? AppColors.navy : AppColors.background,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Text(interval[0].toUpperCase() + interval.substring(1),
-                        style: GoogleFonts.inter(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: isSelected ? Colors.white : AppColors.textSecondary)),
+                    child: Text(
+                      interval.label,
+                      style: GoogleFonts.inter(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: isSelected
+                            ? Colors.white
+                            : AppColors.textSecondary,
+                      ),
+                    ),
                   ),
                 );
               }).toList(),
@@ -386,9 +564,18 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
           onPressed: _save,
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.navy,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
-          child: Text('Save Up!', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+          child: Text(
+            'Save Transaction',
+            style: GoogleFonts.inter(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
+              color: Colors.white,
+            ),
+          ),
         ),
       ),
     );
@@ -396,12 +583,19 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
 
   void _save() {
     if (_titleCtrl.text.trim().isEmpty || _amount <= 0) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-        content: Text('Please fill all fields', style: GoogleFonts.inter(color: Colors.white)),
-        backgroundColor: AppColors.expense,
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Please enter a title and an amount greater than 0',
+            style: GoogleFonts.inter(color: Colors.white),
+          ),
+          backgroundColor: AppColors.expense,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+      );
       return;
     }
 
@@ -414,18 +608,23 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
       date: _selectedDate,
       note: _notesCtrl.text.trim(),
       isRecurring: _isRecurring,
-      recurringInterval: _isRecurring ? _recurringInterval : null,
+      recurringInterval: _isRecurring ? _recurringInterval.key : null,
     );
 
     ref.read(transactionProvider.notifier).add(transaction);
     Navigator.pop(context);
 
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text('Transaction saved!', style: GoogleFonts.inter(color: Colors.white)),
-      backgroundColor: AppColors.badge,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-    ));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Transaction saved!',
+          style: GoogleFonts.inter(color: Colors.white),
+        ),
+        backgroundColor: AppColors.badge,
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
   }
 
   @override
@@ -437,139 +636,211 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
   }
 }
 
-// ── Capture Tab ───────────────────────────────────────────────
 class _CaptureTab extends StatelessWidget {
   const _CaptureTab();
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.primary.withOpacity(0.3), width: 1.5),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 64, height: 64,
-                    decoration: BoxDecoration(color: AppColors.lightBlue, borderRadius: BorderRadius.circular(16)),
-                    child: const Icon(Icons.credit_card, color: AppColors.navy, size: 30),
-                  ),
-                  const SizedBox(height: 20),
-                  Text('Capture something',
-                      style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                  const SizedBox(height: 8),
-                  Text('Take a photo of your receipt\nor bank statement',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(fontSize: 13, color: AppColors.textSecondary, height: 1.5)),
-                  const SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    onPressed: () => Navigator.of(context).pushNamed('/captured-data'),
-                    icon: const Icon(Icons.camera_alt_outlined, size: 18),
-                    label: Text('Open Camera', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.navy,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        _SaveUpButton(onTap: () {}),
-      ],
-    );
-  }
-}
-
-// ── Upload Tab ────────────────────────────────────────────────
-class _UploadTab extends StatelessWidget {
-  const _UploadTab();
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      children: [
-        Expanded(
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Container(
-              width: double.infinity,
-              decoration: BoxDecoration(
-                color: AppColors.card,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: AppColors.primary.withOpacity(0.3), width: 1.5),
-              ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                    width: 64, height: 64,
-                    decoration: BoxDecoration(color: AppColors.lightBlue, borderRadius: BorderRadius.circular(16)),
-                    child: const Icon(Icons.upload_file, color: AppColors.navy, size: 30),
-                  ),
-                  const SizedBox(height: 20),
-                  Text('Upload Data',
-                      style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
-                  const SizedBox(height: 8),
-                  Text('Import a CSV or PDF file\nto bulk upload transactions',
-                      textAlign: TextAlign.center,
-                      style: GoogleFonts.inter(fontSize: 13, color: AppColors.textSecondary, height: 1.5)),
-                  const SizedBox(height: 24),
-                  ElevatedButton.icon(
-                    onPressed: () {},
-                    icon: const Icon(Icons.folder_open_outlined, size: 18),
-                    label: Text('Browse Files', style: GoogleFonts.inter(fontSize: 14, fontWeight: FontWeight.w600)),
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppColors.navy,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        _SaveUpButton(onTap: () {}),
-      ],
-    );
-  }
-}
-
-class _SaveUpButton extends StatelessWidget {
-  final VoidCallback onTap;
-  const _SaveUpButton({required this.onTap});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-      color: AppColors.background,
-      child: SizedBox(
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Container(
         width: double.infinity,
-        height: 54,
-        child: ElevatedButton(
-          onPressed: onTap,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppColors.navy,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColors.primary.withOpacity(0.3),
+            width: 1.5,
           ),
-          child: Text('Save Up!', style: GoogleFonts.inter(fontSize: 16, fontWeight: FontWeight.w700, color: Colors.white)),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.lightBlue,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.receipt_long_outlined,
+                color: AppColors.navy,
+                size: 30,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Scan Receipt (Demo)',
+              style: GoogleFonts.inter(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Preview a sample OCR extraction\nand save it directly to your ledger',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: () =>
+                  Navigator.of(context).pushNamed(AppRoutes.capturedData),
+              icon: const Icon(Icons.camera_alt_outlined, size: 18),
+              label: Text(
+                'Simulate Receipt Scan',
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.navy,
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
-} 
+}
+
+class _UploadTab extends ConsumerWidget {
+  const _UploadTab();
+
+  Future<void> _importDemoBatch(BuildContext context, WidgetRef ref) async {
+    final now = DateTime.now();
+    const uuid = Uuid();
+    final imported = [
+      Transaction(
+        id: uuid.v4(),
+        title: 'Uber Airport Transfer',
+        amount: 42.80,
+        categoryIndex: TransactionCategory.transport.index,
+        typeIndex: TransactionType.expense.index,
+        date: now.subtract(const Duration(hours: 6)),
+        note: 'Imported from statement batch',
+      ),
+      Transaction(
+        id: uuid.v4(),
+        title: 'Freelance Advisory',
+        amount: 850.00,
+        categoryIndex: TransactionCategory.salary.index,
+        typeIndex: TransactionType.income.index,
+        date: now.subtract(const Duration(days: 1)),
+        note: 'Imported from statement batch',
+      ),
+      Transaction(
+        id: uuid.v4(),
+        title: 'City Pharmacy',
+        amount: 29.40,
+        categoryIndex: TransactionCategory.health.index,
+        typeIndex: TransactionType.expense.index,
+        date: now.subtract(const Duration(days: 2)),
+        note: 'Imported from statement batch',
+      ),
+    ];
+
+    await ref.read(transactionProvider.notifier).addAll(imported);
+    if (!context.mounted) return;
+    Navigator.of(context).pop();
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          'Imported ${imported.length} demo statement entries!',
+          style: GoogleFonts.inter(color: Colors.white),
+        ),
+        backgroundColor: AppColors.badge,
+        behavior: SnackBarBehavior.floating,
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return Padding(
+      padding: const EdgeInsets.all(20),
+      child: Container(
+        width: double.infinity,
+        decoration: BoxDecoration(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: AppColors.primary.withOpacity(0.3),
+            width: 1.5,
+          ),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.lightBlue,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: const Icon(
+                Icons.upload_file,
+                color: AppColors.navy,
+                size: 30,
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Import Statement Batch',
+              style: GoogleFonts.inter(
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+                color: AppColors.textPrimary,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Import a sample bank statement CSV\nto test bulk transaction ingestion',
+              textAlign: TextAlign.center,
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+                height: 1.5,
+              ),
+            ),
+            const SizedBox(height: 24),
+            ElevatedButton.icon(
+              onPressed: () => _importDemoBatch(context, ref),
+              icon: const Icon(Icons.playlist_add_check, size: 18),
+              label: Text(
+                'Import Sample Batch (3)',
+                style: GoogleFonts.inter(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.navy,
+                foregroundColor: Colors.white,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

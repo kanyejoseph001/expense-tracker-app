@@ -1,15 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import '../../app/theme.dart';
+import '../../services/auth_service.dart';
 
-class ChangePasswordScreen extends StatefulWidget {
+class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
 
   @override
-  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
+  ConsumerState<ChangePasswordScreen> createState() =>
+      _ChangePasswordScreenState();
 }
 
-class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
+class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   final _currentCtrl = TextEditingController();
   final _newCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
@@ -25,8 +28,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   void _checkStrength(String val) {
     double s = 0;
     if (val.length >= 12) s += 0.33;
-    if (val.contains(RegExp(r'[A-Z]')) && val.contains(RegExp(r'[a-z]')))
+    if (val.contains(RegExp(r'[A-Z]')) && val.contains(RegExp(r'[a-z]'))) {
       s += 0.33;
+    }
     if (val.contains(RegExp(r'[0-9!@#\$%^&*]'))) s += 0.34;
 
     setState(() {
@@ -76,19 +80,21 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Icon + title
             Center(
               child: Column(
                 children: [
                   Container(
                     width: 64,
                     height: 64,
-                    decoration: BoxDecoration(
+                    decoration: const BoxDecoration(
                       color: AppColors.lightBlue,
                       shape: BoxShape.circle,
                     ),
-                    child: const Icon(Icons.lock_reset,
-                        color: AppColors.navy, size: 30),
+                    child: const Icon(
+                      Icons.lock_reset,
+                      color: AppColors.navy,
+                      size: 30,
+                    ),
                   ),
                   const SizedBox(height: 16),
                   Text(
@@ -113,20 +119,15 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               ),
             ),
             const SizedBox(height: 32),
-
-            // Current password
             _fieldLabel('Current Password'),
             const SizedBox(height: 8),
             _passwordField(
               controller: _currentCtrl,
               hint: 'Enter current password',
               show: _showCurrent,
-              onToggle: () =>
-                  setState(() => _showCurrent = !_showCurrent),
+              onToggle: () => setState(() => _showCurrent = !_showCurrent),
             ),
             const SizedBox(height: 16),
-
-            // New password
             _fieldLabel('New Password'),
             const SizedBox(height: 8),
             _passwordField(
@@ -136,8 +137,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               onToggle: () => setState(() => _showNew = !_showNew),
               onChanged: _checkStrength,
             ),
-
-            // Strength bar
             if (_newCtrl.text.isNotEmpty) ...[
               const SizedBox(height: 8),
               ClipRRect(
@@ -145,8 +144,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 child: LinearProgressIndicator(
                   value: _strength,
                   backgroundColor: Colors.grey.shade200,
-                  valueColor:
-                      AlwaysStoppedAnimation<Color>(_strengthColor),
+                  valueColor: AlwaysStoppedAnimation<Color>(_strengthColor),
                   minHeight: 4,
                 ),
               ),
@@ -156,7 +154,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   Text(
                     'Strength: ',
                     style: GoogleFonts.inter(
-                        fontSize: 12, color: AppColors.textSecondary),
+                      fontSize: 12,
+                      color: AppColors.textSecondary,
+                    ),
                   ),
                   Text(
                     _strengthLabel,
@@ -170,8 +170,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               ),
             ],
             const SizedBox(height: 12),
-
-            // Security requirements
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
@@ -194,28 +192,27 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                   _requirementRow('At least 12 characters long', _has12Chars),
                   const SizedBox(height: 6),
                   _requirementRow(
-                      'Contains uppercase & lowercase letters', _hasUpperLower),
+                    'Contains uppercase & lowercase letters',
+                    _hasUpperLower,
+                  ),
                   const SizedBox(height: 6),
                   _requirementRow(
-                      'Contains numbers or symbols', _hasNumberSymbol),
+                    'Contains numbers or symbols',
+                    _hasNumberSymbol,
+                  ),
                 ],
               ),
             ),
             const SizedBox(height: 16),
-
-            // Confirm password
             _fieldLabel('Confirm New Password'),
             const SizedBox(height: 8),
             _passwordField(
               controller: _confirmCtrl,
               hint: 'Re-enter new password',
               show: _showConfirm,
-              onToggle: () =>
-                  setState(() => _showConfirm = !_showConfirm),
+              onToggle: () => setState(() => _showConfirm = !_showConfirm),
             ),
             const SizedBox(height: 28),
-
-            // Update button
             SizedBox(
               width: double.infinity,
               height: 52,
@@ -239,7 +236,6 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               ),
             ),
             const SizedBox(height: 12),
-
             Center(
               child: TextButton(
                 onPressed: () => Navigator.pop(context),
@@ -254,13 +250,14 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               ),
             ),
             const SizedBox(height: 20),
-
-            // Footer
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                const Icon(Icons.lock_outline,
-                    size: 12, color: AppColors.textSecondary),
+                const Icon(
+                  Icons.lock_outline,
+                  size: 12,
+                  color: AppColors.textSecondary,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'Your connection is securely encrypted.',
@@ -304,7 +301,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       decoration: InputDecoration(
         hintText: hint,
         hintStyle: GoogleFonts.inter(
-            fontSize: 14, color: AppColors.textSecondary),
+          fontSize: 14,
+          color: AppColors.textSecondary,
+        ),
         filled: true,
         fillColor: AppColors.card,
         suffixIcon: IconButton(
@@ -347,29 +346,56 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     );
   }
 
-  void _update() {
-    if (_newCtrl.text != _confirmCtrl.text) {
+  Future<void> _update() async {
+    if (_newCtrl.text.isEmpty || _newCtrl.text != _confirmCtrl.text) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Passwords do not match',
-              style: GoogleFonts.inter(color: Colors.white)),
+          content: Text(
+            _newCtrl.text.isEmpty
+                ? 'Please enter a new password'
+                : 'Passwords do not match',
+            style: GoogleFonts.inter(color: Colors.white),
+          ),
           backgroundColor: AppColors.expense,
           behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
         ),
       );
       return;
     }
+
+    final authService = ref.read(authServiceProvider);
+    final verified =
+        await authService.verifyCurrentPassword(_currentCtrl.text);
+    if (!verified) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Please enter your current password',
+            style: GoogleFonts.inter(color: Colors.white),
+          ),
+          backgroundColor: AppColors.expense,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
+
+    await authService.updatePassword(_newCtrl.text);
+    if (!mounted) return;
     Navigator.pop(context);
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: Text('Password updated successfully!',
-            style: GoogleFonts.inter(color: Colors.white)),
+        content: Text(
+          'Password updated successfully!',
+          style: GoogleFonts.inter(color: Colors.white),
+        ),
         backgroundColor: AppColors.badge,
         behavior: SnackBarBehavior.floating,
-        shape:
-            RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
   }

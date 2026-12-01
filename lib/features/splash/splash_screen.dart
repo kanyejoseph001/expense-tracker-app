@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../app/router.dart';
+import '../../core/constants/app_strings.dart';
 
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
@@ -81,7 +83,7 @@ class _SplashScreenState extends State<SplashScreen>
     await Future.delayed(const Duration(milliseconds: 1800));
     if (mounted) {
       SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-      Navigator.of(context).pushReplacementNamed('/liveness');
+      Navigator.of(context).pushReplacementNamed(AppRoutes.liveness);
     }
   }
 
@@ -273,7 +275,7 @@ class _SplashScreenState extends State<SplashScreen>
         ),
         const SizedBox(width: 10),
         Text(
-          'Your finances, secured.',
+          AppStrings.tagline,
           style: GoogleFonts.inter(
             fontSize: 14,
             fontWeight: FontWeight.w400,

@@ -2,22 +2,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../../app/router.dart';
+import '../../app/theme.dart';
+import '../../core/config/app_config.dart';
+import '../../services/auth_service.dart';
 
-// --- Colors ---
-class AppColors {
-  static const background = Color(0xFFF2F2F7);
-  static const card = Color(0xFFFFFFFF);
-  static const primary = Color(0xFF3D5AF1);
-  static const navy = Color(0xFF1A2D6B);
-  static const textPrimary = Color(0xFF1A1A2E);
-  static const textSecondary = Color(0xFF8A8A9A);
-  static const yellow = Color(0xFFFFD95A);
-  static const yellowBg = Color(0xFFFFF8DC);
-  static const cameraRing = Color(0xFF3D5AF1);
-  static const cameraBg = Color(0xFFDDE6FF);
-}
-
-// --- State ---
 enum LivenessStatus { idle, faceDetected, actionRequired, verified, failed }
 
 class LivenessState {
@@ -38,41 +27,39 @@ class LivenessState {
     String? currentAction,
     bool? isCameraReady,
     int? actionIndex,
-  }) => LivenessState(
-    status: status ?? this.status,
-    currentAction: currentAction ?? this.currentAction,
-    isCameraReady: isCameraReady ?? this.isCameraReady,
-    actionIndex: actionIndex ?? this.actionIndex,
-  );
+  }) =>
+      LivenessState(
+        status: status ?? this.status,
+        currentAction: currentAction ?? this.currentAction,
+        isCameraReady: isCameraReady ?? this.isCameraReady,
+        actionIndex: actionIndex ?? this.actionIndex,
+      );
 }
 
 class LivenessNotifier extends StateNotifier<LivenessState> {
-  LivenessNotifier() : super(const LivenessState());
-
-  final List<String> _actions = [
-    "Blink Twice if you're safe",
-    "Please Nod to open",
-    "Smile to confirm",
-  ];
-
+  final AuthService _authService;
   Timer? _timer;
 
+  LivenessNotifier(this._authService) : super(const LivenessState());
+
   void startVerification() {
+    final actions = _authService.challengePrompts;
     state = state.copyWith(
       status: LivenessStatus.actionRequired,
-      currentAction: _actions[0],
+      currentAction: actions.first,
       actionIndex: 0,
     );
-    _simulateVerification();
+    _runVerificationSteps(actions);
   }
 
-  void _simulateVerification() {
-    int step = 0;
-    _timer = Timer.periodic(const Duration(seconds: 2), (timer) {
+  void _runVerificationSteps(List<String> actions) {
+    _timer?.cancel();
+    var step = 0;
+    _timer = Timer.periodic(_authService.stepDuration, (timer) {
       step++;
-      if (step < _actions.length) {
+      if (step < actions.length) {
         state = state.copyWith(
-          currentAction: _actions[step],
+          currentAction: actions[step],
           actionIndex: step,
         );
       } else {
@@ -101,11 +88,12 @@ class LivenessNotifier extends StateNotifier<LivenessState> {
   }
 }
 
-final livenessProvider = StateNotifierProvider<LivenessNotifier, LivenessState>(
-  (ref) => LivenessNotifier(),
-);
+final livenessProvider =
+    StateNotifierProvider<LivenessNotifier, LivenessState>((ref) {
+  final authService = ref.watch(authServiceProvider);
+  return LivenessNotifier(authService);
+});
 
-// --- Screen ---
 class LivenessScreen extends ConsumerStatefulWidget {
   const LivenessScreen({super.key});
 
@@ -130,7 +118,7 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
 
-    // Simulate camera becoming ready after 1.5s
+    // Simulate camera becoming ready after 1.5s in demo mode.
     Future.delayed(const Duration(milliseconds: 1500), () {
       if (mounted) {
         ref.read(livenessProvider.notifier).setCameraReady(true);
@@ -148,12 +136,14 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
   Widget build(BuildContext context) {
     final state = ref.watch(livenessProvider);
 
-    // Navigate to dashboard on success
-    ref.listen(livenessProvider, (prev, next) {
-      if (next.status == LivenessStatus.verified) {
+    ref.listen<LivenessState>(livenessProvider, (prev, next) {
+      if (next.status == LivenessStatus.verified &&
+          prev?.status != LivenessStatus.verified) {
         Future.delayed(const Duration(milliseconds: 800), () {
-          if (mounted)
-            Navigator.of(context).pushReplacementNamed('/verification-success');
+          if (mounted) {
+            Navigator.of(context)
+                .pushReplacementNamed(AppRoutes.verificationSuccess);
+          }
         });
       }
     });
@@ -190,15 +180,15 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
                   const SizedBox(height: 28),
                   _buildCameraCircle(state),
                   const SizedBox(height: 24),
-                  if (state.status == LivenessStatus.actionRequired)
+                  if (state.status == LivenessStatus.actionRequired) ...[
                     _buildActionPill(state),
-                  if (state.status == LivenessStatus.actionRequired)
                     const SizedBox(height: 20),
+                  ],
                   _buildEncryptedBadge(),
                   const SizedBox(height: 28),
                   _buildStartButton(state),
-                  const SizedBox(height: 14),
-                  _buildCancelButton(),
+                  const SizedBox(height: 10),
+                  _buildBottomActions(),
                 ],
               ),
             ),
@@ -212,8 +202,8 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
     return Container(
       width: 52,
       height: 52,
-      decoration: BoxDecoration(
-        color: AppColors.cameraBg,
+      decoration: const BoxDecoration(
+        color: AppColors.lightBlue,
         shape: BoxShape.circle,
       ),
       child: const Icon(
@@ -276,8 +266,7 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
   }
 
   Widget _buildCameraCircle(LivenessState state) {
-    final isActive =
-        state.status == LivenessStatus.actionRequired ||
+    final isActive = state.status == LivenessStatus.actionRequired ||
         state.status == LivenessStatus.faceDetected;
     final isVerified = state.status == LivenessStatus.verified;
 
@@ -295,11 +284,11 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
                 color: isVerified
                     ? Colors.green
                     : isActive
-                    ? AppColors.cameraRing
-                    : AppColors.cameraRing.withOpacity(0.5),
+                        ? AppColors.primary
+                        : AppColors.primary.withOpacity(0.5),
                 width: isActive ? 4 : 3,
               ),
-              color: AppColors.cameraBg,
+              color: AppColors.lightBlue,
               boxShadow: isActive
                   ? [
                       BoxShadow(
@@ -438,17 +427,39 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
     );
   }
 
-  Widget _buildCancelButton() {
-    return TextButton(
-      onPressed: () => ref.read(livenessProvider.notifier).reset(),
-      child: Text(
-        'Cancel',
-        style: GoogleFonts.inter(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-          color: AppColors.primary,
+  Widget _buildBottomActions() {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        TextButton(
+          onPressed: () => ref.read(livenessProvider.notifier).reset(),
+          child: Text(
+            'Cancel',
+            style: GoogleFonts.inter(
+              fontSize: 14,
+              fontWeight: FontWeight.w500,
+              color: AppColors.primary,
+            ),
+          ),
         ),
-      ),
+        if (AppConfig.useSimulatedLiveness) ...[
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: () {
+              ref.read(livenessProvider.notifier).reset();
+              Navigator.of(context).pushReplacementNamed(AppRoutes.dashboard);
+            },
+            child: Text(
+              'Skip (Demo)',
+              style: GoogleFonts.inter(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }
