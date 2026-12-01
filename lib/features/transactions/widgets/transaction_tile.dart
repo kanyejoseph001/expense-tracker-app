@@ -40,7 +40,7 @@ class TransactionTile extends StatelessWidget {
             width: 42,
             height: 42,
             decoration: BoxDecoration(
-              color: transaction.category.color.withOpacity(0.12),
+              color: transaction.category.color.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(11),
             ),
             child: Icon(

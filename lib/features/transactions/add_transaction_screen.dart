@@ -430,7 +430,7 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
                     hintStyle: GoogleFonts.inter(
                       fontSize: 36,
                       fontWeight: FontWeight.w800,
-                      color: AppColors.navy.withOpacity(0.3),
+                      color: AppColors.navy.withValues(alpha: 0.3),
                     ),
                     contentPadding: EdgeInsets.zero,
                   ),
@@ -510,7 +510,7 @@ class _ManualTabState extends ConsumerState<_ManualTab> {
               Switch(
                 value: _isRecurring,
                 onChanged: (val) => setState(() => _isRecurring = val),
-                activeColor: Colors.white,
+                activeThumbColor: Colors.white,
                 activeTrackColor: AppColors.badge,
               ),
             ],
@@ -649,7 +649,7 @@ class _CaptureTab extends StatelessWidget {
           color: AppColors.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppColors.primary.withOpacity(0.3),
+            color: AppColors.primary.withValues(alpha: 0.3),
             width: 1.5,
           ),
         ),
@@ -778,7 +778,7 @@ class _UploadTab extends ConsumerWidget {
           color: AppColors.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppColors.primary.withOpacity(0.3),
+            color: AppColors.primary.withValues(alpha: 0.3),
             width: 1.5,
           ),
         ),

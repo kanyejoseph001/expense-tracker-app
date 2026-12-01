@@ -152,7 +152,7 @@ class _LedgerScreenState extends ConsumerState<LedgerScreen> {
           color: AppColors.card,
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: AppColors.primary.withOpacity(0.25),
+            color: AppColors.primary.withValues(alpha: 0.25),
             width: 1.5,
           ),
         ),

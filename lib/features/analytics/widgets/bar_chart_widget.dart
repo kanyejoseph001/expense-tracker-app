@@ -102,7 +102,7 @@ class SpendingVelocityBarChart extends ConsumerWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: AppColors.badge.withOpacity(0.1),
+                  color: AppColors.badge.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Row(
@@ -174,7 +174,7 @@ class SpendingVelocityBarChart extends ConsumerWidget {
                         toY: buckets[i] == 0 ? maxSpend * 0.08 : buckets[i],
                         color: buckets[i] >= maxSpend * 0.8 && buckets[i] > 0
                             ? AppColors.navy
-                            : AppColors.navy.withOpacity(0.3),
+                            : AppColors.navy.withValues(alpha: 0.3),
                         width: 18,
                         borderRadius: const BorderRadius.vertical(
                           top: Radius.circular(6),

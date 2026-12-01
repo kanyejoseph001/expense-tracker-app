@@ -15,5 +15,29 @@ jobs:
         with:
           channel: stable
       - run: flutter pub get
-      - run: flutter analyze
-      - run: flutter test
+      - name: Run Flutter Analyze
+        run: |
+          set -o pipefail
+          flutter analyze 2>&1 | tee analyze.log
+        shell: bash
+      - name: Run Flutter Tests
+        run: |
+          set -o pipefail
+          flutter test 2>&1 | tee test.log
+        shell: bash
+      - name: Publish Logs Summary
+        if: always()
+        shell: bash
+        run: |
+          if [ -f analyze.log ]; then
+            echo "### flutter analyze" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cat analyze.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi
+          if [ -f test.log ]; then
+            echo "### flutter test" >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+            cat test.log >> "$GITHUB_STEP_SUMMARY"
+            echo '```' >> "$GITHUB_STEP_SUMMARY"
+          fi

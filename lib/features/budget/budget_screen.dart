@@ -98,13 +98,13 @@ class _MonthlyBurnCard extends ConsumerWidget {
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: isOnTrack
-                      ? AppColors.badge.withOpacity(0.2)
-                      : AppColors.expense.withOpacity(0.2),
+                      ? AppColors.badge.withValues(alpha: 0.2)
+                      : AppColors.expense.withValues(alpha: 0.2),
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
                     color: isOnTrack
-                        ? AppColors.badge.withOpacity(0.6)
-                        : AppColors.expense.withOpacity(0.6),
+                        ? AppColors.badge.withValues(alpha: 0.6)
+                        : AppColors.expense.withValues(alpha: 0.6),
                   ),
                 ),
                 child: Text(
@@ -133,7 +133,7 @@ class _MonthlyBurnCard extends ConsumerWidget {
             borderRadius: BorderRadius.circular(6),
             child: LinearProgressIndicator(
               value: progress,
-              backgroundColor: Colors.white.withOpacity(0.2),
+              backgroundColor: Colors.white.withValues(alpha: 0.2),
               valueColor: AlwaysStoppedAnimation<Color>(
                 isOnTrack ? const Color(0xFF7EB8F7) : AppColors.expense,
               ),
@@ -176,7 +176,7 @@ class _BudgetRemainingPill extends ConsumerWidget {
         color: AppColors.card,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
-          BoxShadow(color: Colors.black.withOpacity(0.04), blurRadius: 8),
+          BoxShadow(color: Colors.black.withValues(alpha: 0.04), blurRadius: 8),
         ],
       ),
       child: Row(
@@ -188,7 +188,7 @@ class _BudgetRemainingPill extends ConsumerWidget {
                 width: 36,
                 height: 36,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -244,7 +244,7 @@ class _CategoryChipsRow extends ConsumerWidget {
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         itemCount: _chips.length + 1,
-        separatorBuilder: (_, __) => const SizedBox(width: 10),
+        separatorBuilder: (_, _) => const SizedBox(width: 10),
         itemBuilder: (context, index) {
           if (index == _chips.length) {
             return GestureDetector(

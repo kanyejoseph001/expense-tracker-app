@@ -112,7 +112,7 @@ class _SplashScreenState extends State<SplashScreen>
                 // Animated Logo
                 AnimatedBuilder(
                   animation: _logoController,
-                  builder: (_, __) => Opacity(
+                  builder: (_, _) => Opacity(
                     opacity: _logoOpacity.value,
                     child: Transform.scale(
                       scale: _logoScale.value,
@@ -126,7 +126,7 @@ class _SplashScreenState extends State<SplashScreen>
                 // Animated Brand Name
                 AnimatedBuilder(
                   animation: _textController,
-                  builder: (_, __) => Opacity(
+                  builder: (_, _) => Opacity(
                     opacity: _textOpacity.value,
                     child: SlideTransition(
                       position: _textSlide,
@@ -140,7 +140,7 @@ class _SplashScreenState extends State<SplashScreen>
                 // Animated Tagline
                 AnimatedBuilder(
                   animation: _taglineController,
-                  builder: (_, __) => Opacity(
+                  builder: (_, _) => Opacity(
                     opacity: _taglineOpacity.value,
                     child: _buildTagline(),
                   ),
@@ -156,7 +156,7 @@ class _SplashScreenState extends State<SplashScreen>
             right: 0,
             child: AnimatedBuilder(
               animation: _taglineController,
-              builder: (_, __) => Opacity(
+              builder: (_, _) => Opacity(
                 opacity: _taglineOpacity.value,
                 child: _buildBottomIndicator(),
               ),
@@ -177,14 +177,14 @@ class _SplashScreenState extends State<SplashScreen>
       height: 100,
       decoration: BoxDecoration(
         shape: BoxShape.circle,
-        color: Colors.white.withOpacity(0.12),
+        color: Colors.white.withValues(alpha: 0.12),
         border: Border.all(
-          color: Colors.white.withOpacity(0.25),
+          color: Colors.white.withValues(alpha: 0.25),
           width: 1.5,
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF3D5AF1).withOpacity(0.4),
+            color: const Color(0xFF3D5AF1).withValues(alpha: 0.4),
             blurRadius: 30,
             spreadRadius: 5,
           ),
@@ -201,7 +201,7 @@ class _SplashScreenState extends State<SplashScreen>
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: Colors.white.withOpacity(0.3),
+                  color: Colors.white.withValues(alpha: 0.3),
                   width: 1,
                 ),
               ),
@@ -271,7 +271,7 @@ class _SplashScreenState extends State<SplashScreen>
         Container(
           width: 20,
           height: 1,
-          color: Colors.white.withOpacity(0.4),
+          color: Colors.white.withValues(alpha: 0.4),
         ),
         const SizedBox(width: 10),
         Text(
@@ -279,7 +279,7 @@ class _SplashScreenState extends State<SplashScreen>
           style: GoogleFonts.inter(
             fontSize: 14,
             fontWeight: FontWeight.w400,
-            color: Colors.white.withOpacity(0.6),
+            color: Colors.white.withValues(alpha: 0.6),
             letterSpacing: 0.5,
           ),
         ),
@@ -287,7 +287,7 @@ class _SplashScreenState extends State<SplashScreen>
         Container(
           width: 20,
           height: 1,
-          color: Colors.white.withOpacity(0.4),
+          color: Colors.white.withValues(alpha: 0.4),
         ),
       ],
     );
@@ -299,7 +299,7 @@ class _SplashScreenState extends State<SplashScreen>
         SizedBox(
           width: 120,
           child: LinearProgressIndicator(
-            backgroundColor: Colors.white.withOpacity(0.15),
+            backgroundColor: Colors.white.withValues(alpha: 0.15),
             valueColor: const AlwaysStoppedAnimation<Color>(Color(0xFF7EB8F7)),
             borderRadius: BorderRadius.circular(4),
           ),
@@ -309,7 +309,7 @@ class _SplashScreenState extends State<SplashScreen>
           'Initializing secure session...',
           style: GoogleFonts.inter(
             fontSize: 11,
-            color: Colors.white.withOpacity(0.4),
+            color: Colors.white.withValues(alpha: 0.4),
             letterSpacing: 0.5,
           ),
         ),
@@ -325,15 +325,15 @@ class _SplashBackgroundPainter extends CustomPainter {
     final paint = Paint()..style = PaintingStyle.fill;
 
     // Top-right circle
-    paint.color = const Color(0xFF3D5AF1).withOpacity(0.25);
+    paint.color = const Color(0xFF3D5AF1).withValues(alpha: 0.25);
     canvas.drawCircle(Offset(size.width + 40, -40), 180, paint);
 
     // Bottom-left circle
-    paint.color = const Color(0xFF3D5AF1).withOpacity(0.15);
+    paint.color = const Color(0xFF3D5AF1).withValues(alpha: 0.15);
     canvas.drawCircle(Offset(-60, size.height + 40), 200, paint);
 
     // Small accent dot
-    paint.color = const Color(0xFF7EB8F7).withOpacity(0.2);
+    paint.color = const Color(0xFF7EB8F7).withValues(alpha: 0.2);
     canvas.drawCircle(Offset(size.width * 0.2, size.height * 0.3), 60, paint);
   }
 

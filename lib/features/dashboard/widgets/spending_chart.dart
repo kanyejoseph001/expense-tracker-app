@@ -125,7 +125,7 @@ class SpendingChart extends ConsumerWidget {
                     barWidth: 2.5,
                     dotData: FlDotData(
                       show: true,
-                      getDotPainter: (spot, _, __, ___) => FlDotCirclePainter(
+                      getDotPainter: (spot, _, _, _) => FlDotCirclePainter(
                         radius: 4,
                         color: AppColors.navy,
                         strokeWidth: 2,
@@ -136,8 +136,8 @@ class SpendingChart extends ConsumerWidget {
                       show: true,
                       gradient: LinearGradient(
                         colors: [
-                          AppColors.navy.withOpacity(0.15),
-                          AppColors.navy.withOpacity(0.0),
+                          AppColors.navy.withValues(alpha: 0.15),
+                          AppColors.navy.withValues(alpha: 0.0),
                         ],
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,

@@ -65,7 +65,7 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               CircleAvatar(
                 radius: 28,
-                backgroundColor: AppColors.navy.withOpacity(0.1),
+                backgroundColor: AppColors.navy.withValues(alpha: 0.1),
                 child: const Icon(
                   Icons.person,
                   color: AppColors.navy,
@@ -105,7 +105,7 @@ class SettingsScreen extends ConsumerWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                   decoration: BoxDecoration(
-                    color: AppColors.navy.withOpacity(0.08),
+                    color: AppColors.navy.withValues(alpha: 0.08),
                     borderRadius: BorderRadius.circular(6),
                   ),
                   child: Text(
@@ -280,7 +280,7 @@ class SettingsScreen extends ConsumerWidget {
                   value: biometrics,
                   onChanged: (val) =>
                       ref.read(settingsProvider.notifier).setBiometrics(val),
-                  activeColor: Colors.white,
+                  activeThumbColor: Colors.white,
                   activeTrackColor: AppColors.badge,
                 ),
               ],

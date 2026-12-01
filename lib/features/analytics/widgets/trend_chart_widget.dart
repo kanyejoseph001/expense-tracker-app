@@ -40,7 +40,7 @@ class SmartAllocationGoalCard extends ConsumerWidget {
                   child: CircularProgressIndicator(
                     value: 0.75,
                     strokeWidth: 6,
-                    backgroundColor: Colors.white.withOpacity(0.2),
+                    backgroundColor: Colors.white.withValues(alpha: 0.2),
                     valueColor: const AlwaysStoppedAnimation<Color>(
                       AppColors.tealAccent,
                     ),

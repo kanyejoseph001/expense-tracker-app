@@ -182,7 +182,7 @@ class _BudgetRemainingPill extends ConsumerWidget {
                 width: 34,
                 height: 34,
                 decoration: BoxDecoration(
-                  color: AppColors.primary.withOpacity(0.1),
+                  color: AppColors.primary.withValues(alpha: 0.1),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
@@ -339,7 +339,7 @@ class _SmartSuggestionsSection extends ConsumerWidget {
         icon: Icons.swap_horiz,
         title: 'Rebalance Budgets',
         badge: 'STRATEGY',
-        badgeColor: AppColors.primary.withOpacity(0.15),
+        badgeColor: AppColors.primary.withValues(alpha: 0.15),
         badgeTextColor: AppColors.primary,
         description:
             'Adjust category caps based on this month\'s spending velocity.',

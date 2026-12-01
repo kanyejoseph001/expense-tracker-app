@@ -134,7 +134,7 @@ class _CapturedDataScreenState extends ConsumerState<CapturedDataScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppColors.badge.withOpacity(0.12),
+                            color: AppColors.badge.withValues(alpha: 0.12),
                             borderRadius: BorderRadius.circular(20),
                           ),
                           child: Text(
@@ -179,7 +179,7 @@ class _CapturedDataScreenState extends ConsumerState<CapturedDataScreen> {
                         ),
                         const SizedBox(height: 12),
                         DropdownButtonFormField<TransactionCategory>(
-                          value: _category,
+                          initialValue: _category,
                           decoration: InputDecoration(
                             labelText: 'Category',
                             filled: true,

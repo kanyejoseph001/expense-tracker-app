@@ -160,7 +160,7 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
                 borderRadius: BorderRadius.circular(28),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.06),
+                    color: Colors.black.withValues(alpha: 0.06),
                     blurRadius: 24,
                     offset: const Offset(0, 8),
                   ),
@@ -239,7 +239,7 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
       decoration: BoxDecoration(
         color: AppColors.background,
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: Colors.grey.withOpacity(0.2)),
+        border: Border.all(color: Colors.grey.withValues(alpha: 0.2)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -272,7 +272,7 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
 
     return AnimatedBuilder(
       animation: _pulseAnimation,
-      builder: (_, __) {
+      builder: (_, _) {
         return Transform.scale(
           scale: isActive ? _pulseAnimation.value : 1.0,
           child: Container(
@@ -285,14 +285,14 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
                     ? Colors.green
                     : isActive
                         ? AppColors.primary
-                        : AppColors.primary.withOpacity(0.5),
+                        : AppColors.primary.withValues(alpha: 0.5),
                 width: isActive ? 4 : 3,
               ),
               color: AppColors.lightBlue,
               boxShadow: isActive
                   ? [
                       BoxShadow(
-                        color: AppColors.primary.withOpacity(0.2),
+                        color: AppColors.primary.withValues(alpha: 0.2),
                         blurRadius: 24,
                         spreadRadius: 4,
                       ),
@@ -308,7 +308,7 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
                     )
                   : Icon(
                       Icons.videocam_outlined,
-                      color: AppColors.primary.withOpacity(0.5),
+                      color: AppColors.primary.withValues(alpha: 0.5),
                       size: 48,
                     ),
             ),
@@ -387,7 +387,7 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
             : null,
         style: ElevatedButton.styleFrom(
           backgroundColor: isVerified ? Colors.green : AppColors.primary,
-          disabledBackgroundColor: AppColors.primary.withOpacity(0.3),
+          disabledBackgroundColor: AppColors.primary.withValues(alpha: 0.3),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),

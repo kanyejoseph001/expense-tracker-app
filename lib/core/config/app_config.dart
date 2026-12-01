@@ -13,10 +13,10 @@ class AppConfig {
   static const String appVersion = '2.4.0';
 
   /// Seeds sample transactions and budgets when local storage is empty.
-  static const bool useDemoData = true;
+  static bool useDemoData = true;
 
   /// When `true`, uses the simulated liveness flow instead of a live camera SDK.
-  static const bool useSimulatedLiveness = true;
+  static bool useSimulatedLiveness = true;
 
   /// Default currency code used before a user chooses one in Settings.
   static const String defaultCurrencyCode = 'USD';

@@ -87,7 +87,7 @@ class SovereignAppBar extends StatelessWidget implements PreferredSizeWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(
-                backgroundColor: AppColors.badge.withOpacity(0.15),
+                backgroundColor: AppColors.badge.withValues(alpha: 0.15),
                 child: const Icon(Icons.verified_user_outlined,
                     color: AppColors.badge, size: 20),
               ),
@@ -105,7 +105,7 @@ class SovereignAppBar extends StatelessWidget implements PreferredSizeWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(
-                backgroundColor: AppColors.primary.withOpacity(0.12),
+                backgroundColor: AppColors.primary.withValues(alpha: 0.12),
                 child: const Icon(Icons.insights_outlined,
                     color: AppColors.primary, size: 20),
               ),
