@@ -16,15 +16,31 @@ jobs:
           channel: stable
       - run: flutter pub get
       - name: Run Flutter Analyze
-        run: |
-          set -o pipefail
-          flutter analyze 2>&1 | tee analyze.log
         shell: bash
+        run: |
+          set +e
+          flutter analyze > analyze.log 2>&1
+          status=$?
+          cat analyze.log
+          if [ $status -ne 0 ]; then
+            while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error::$line"
+            done < analyze.log
+          fi
+          exit $status
       - name: Run Flutter Tests
-        run: |
-          set -o pipefail
-          flutter test 2>&1 | tee test.log
         shell: bash
+        run: |
+          set +e
+          flutter test > test.log 2>&1
+          status=$?
+          cat test.log
+          if [ $status -ne 0 ]; then
+            while IFS= read -r line; do
+              [ -n "$line" ] && echo "::error::$line"
+            done < test.log
+          fi
+          exit $status
       - name: Publish Logs Summary
         if: always()
         shell: bash
