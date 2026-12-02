@@ -97,7 +97,7 @@ class _AllocationsSection extends ConsumerWidget {
           )
         else
           SizedBox(
-            height: 130,
+            height: 146,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               itemCount: budgets.length,
@@ -160,53 +160,70 @@ class _AllocationCard extends StatelessWidget {
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Icon(category.icon, color: category.color, size: 22),
-          const SizedBox(height: 8),
-          Text(
-            category.label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.inter(
-              fontSize: 13,
-              fontWeight: FontWeight.w500,
-              color: AppColors.textSecondary,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            CurrencyFormatter.format(
-              spent,
-              currencyCode: currencyCode,
-              decimalDigits: 0,
-            ),
-            style: GoogleFonts.inter(
-              fontSize: 16,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(4),
-            child: LinearProgressIndicator(
-              value: progress,
-              backgroundColor: Colors.grey.shade200,
-              valueColor: AlwaysStoppedAnimation<Color>(
-                isOverBudget ? AppColors.expense : category.color,
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                category.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: AppColors.textSecondary,
+                ),
               ),
-              minHeight: 4,
-            ),
+              const SizedBox(height: 2),
+              Text(
+                CurrencyFormatter.format(
+                  spent,
+                  currencyCode: currencyCode,
+                  decimalDigits: 0,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            '${CurrencyFormatter.format(left.abs(), currencyCode: currencyCode, decimalDigits: 0)} ${isOverBudget ? 'OVER' : 'LEFT'}',
-            style: GoogleFonts.inter(
-              fontSize: 10,
-              fontWeight: FontWeight.w600,
-              color: isOverBudget ? AppColors.expense : AppColors.textSecondary,
-              letterSpacing: 0.5,
-            ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(4),
+                child: LinearProgressIndicator(
+                  value: progress,
+                  backgroundColor: Colors.grey.shade200,
+                  valueColor: AlwaysStoppedAnimation<Color>(
+                    isOverBudget ? AppColors.expense : category.color,
+                  ),
+                  minHeight: 4,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${CurrencyFormatter.format(left.abs(), currencyCode: currencyCode, decimalDigits: 0)} ${isOverBudget ? 'OVER' : 'LEFT'}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: GoogleFonts.inter(
+                  fontSize: 10,
+                  fontWeight: FontWeight.w600,
+                  color: isOverBudget
+                      ? AppColors.expense
+                      : AppColors.textSecondary,
+                  letterSpacing: 0.5,
+                ),
+              ),
+            ],
           ),
         ],
       ),
