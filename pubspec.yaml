@@ -46,8 +46,8 @@ dependencies:
   # Fonts
   google_fonts: ^6.2.1
 
-  # Liveness
-  facial_liveness_verification: ^1.0.0
+  # Liveness (uncomment when replacing DemoLivenessAuthService with live camera KYC)
+  # facial_liveness_verification: ^1.0.0
 
   # Export
   csv: ^6.0.0

@@ -93,6 +93,6 @@ All demo behavior is isolated behind `AppConfig` and Riverpod-injected service i
    - Implement `TransactionRepository` (`lib/services/transaction_service.dart`) and `BudgetRepository` (`lib/services/budget_service.dart`) against your REST API, Firebase, or Supabase backend.
    - Override `transactionRepositoryProvider` and `budgetRepositoryProvider` (or replace the defaults in `lib/providers/transaction_provider.dart` and `lib/providers/budget_provider.dart`).
 3. **Swap Authentication / Liveness (`lib/services/auth_service.dart`):**
-   - Implement `AuthService` with your real biometric / KYC / password backend (for example using `facial_liveness_verification` already listed in `pubspec.yaml`) and provide it via `authServiceProvider`.
+   - Implement `AuthService` with your real biometric / KYC / password backend (for example by uncommenting `facial_liveness_verification` in `pubspec.yaml` for mobile targets) and provide it via `authServiceProvider`.
 4. **Connect Real OCR / File Picking (`lib/features/transactions/`):**
    - Wire `add_transaction_screen.dart` (`Capture` & `Upload Data` tabs) and `captured_data_screen.dart` to a camera/OCR plugin or `file_picker` + `ExportHelper`.
