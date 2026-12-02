@@ -4,7 +4,6 @@ import 'package:expense_tracker_app/models/budget.dart';
 import 'package:expense_tracker_app/models/category.dart';
 import 'package:expense_tracker_app/models/recurring_transaction.dart';
 import 'package:expense_tracker_app/models/transaction.dart';
-import 'package:expense_tracker_app/providers/balance_provider.dart';
 import 'package:expense_tracker_app/providers/budget_provider.dart';
 import 'package:expense_tracker_app/providers/transaction_provider.dart';
 import 'package:expense_tracker_app/services/budget_service.dart';

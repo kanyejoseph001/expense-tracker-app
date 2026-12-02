@@ -139,10 +139,10 @@ class _LivenessScreenState extends ConsumerState<LivenessScreen>
     ref.listen<LivenessState>(livenessProvider, (prev, next) {
       if (next.status == LivenessStatus.verified &&
           prev?.status != LivenessStatus.verified) {
+        final navigator = Navigator.of(context);
         Future.delayed(const Duration(milliseconds: 800), () {
           if (mounted) {
-            Navigator.of(context)
-                .pushReplacementNamed(AppRoutes.verificationSuccess);
+            navigator.pushReplacementNamed(AppRoutes.verificationSuccess);
           }
         });
       }
